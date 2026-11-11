@@ -1,0 +1,55 @@
+# =========================
+# DEPENDENCIAS
+# =========================
+node_modules/
+**/node_modules/
+
+# =========================
+# COMPILACIÓN Y BUILD
+# =========================
+dist/
+build/
+coverage/
+.vite/
+.angular/
+target/
+
+# =========================
+# VARIABLES DE ENTORNO
+# =========================
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# =========================
+# LOGS
+# =========================
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# =========================
+# EDITORES
+# =========================
+.idea/
+.vscode/
+!.vscode/extensions.json
+
+# =========================
+# SISTEMA OPERATIVO
+# =========================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# =========================
+# TEMPORALES Y RESPALDOS
+# =========================
+*.tmp
+*.bak
+*.dump
+*.sql.gz
