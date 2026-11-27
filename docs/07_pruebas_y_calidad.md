@@ -1,4 +1,4 @@
-# 09. Pruebas y Calidad de Software
+# 07. Pruebas y Calidad de Software
 
 **Sistema:** Sistema Web de Gestión de Inventario — Minimarket Mafer, Collique, Lima  
 **Fecha de documento:** 12 de noviembre de 2026  

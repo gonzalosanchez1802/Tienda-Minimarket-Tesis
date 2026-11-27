@@ -183,6 +183,19 @@ npm --prefix frontend run build
 
 ---
 
+## 📚 Documentación Técnica
+
+Para consultar las especificaciones detalladas del sistema, revisa el índice en [`docs/`](docs/README.md):
+- [Arquitectura Lógica y Stack](docs/01_arquitectura_y_stack.md)
+- [Requisitos Funcionales](docs/02_requisitos_funcionales.md)
+- [Modelo de Datos y Esquema Relacional](docs/03_modelo_de_datos.md)
+- [Módulos y Flujos de Operación](docs/04_modulos_y_flujos.md)
+- [Seguridad y Permisos (RBAC)](docs/05_roles_permisos_y_seguridad.md)
+- [Protocolo de Despliegue](docs/06_despliegue_y_puesta_en_marcha.md)
+- [Pruebas y Calidad de Software](docs/07_pruebas_y_calidad.md)
+
+---
+
 ## 📄 Licencia
 
 Este proyecto ha sido desarrollado con fines académicos y de aplicación comercial para el **Minimarket Mafer** (Collique, Comas, Lima, Perú).

@@ -1,4 +1,4 @@
-# 08. Despliegue y Puesta en Marcha
+# 06. Despliegue y Puesta en Marcha
 
 **Sistema:** Sistema Web de Gestión de Inventario — Minimarket Mafer, Collique, Lima  
 **Fecha de documento:** 21 de noviembre de 2026 (Ronda 4 — Corrección RF06 y Cierre Documental)  
