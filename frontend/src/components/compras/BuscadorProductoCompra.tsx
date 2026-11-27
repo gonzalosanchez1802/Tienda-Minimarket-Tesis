@@ -4,9 +4,13 @@ import type { Producto } from '../../types/producto.types';
 
 interface BuscadorProductoCompraProps {
   onAgregar: (producto: Producto) => void;
+  refreshKey?: number;
 }
 
-export function BuscadorProductoCompra({ onAgregar }: BuscadorProductoCompraProps) {
+export function BuscadorProductoCompra({
+  onAgregar,
+  refreshKey = 0,
+}: BuscadorProductoCompraProps) {
   const [termino, setTermino] = useState('');
   const [catalogo, setCatalogo] = useState<Producto[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -21,7 +25,7 @@ export function BuscadorProductoCompra({ onAgregar }: BuscadorProductoCompraProp
         setCargando(false);
       }
     })();
-  }, []);
+  }, [refreshKey]);
 
   const resultados = useMemo(() => {
     if (!termino.trim()) return catalogo;
@@ -62,8 +66,14 @@ export function BuscadorProductoCompra({ onAgregar }: BuscadorProductoCompraProp
             <button
               key={producto.id_producto}
               onClick={() => onAgregar(producto)}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-500/50"
+              className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-500/50"
             >
+              {producto.es_perecible && (
+                <span className="absolute right-2 top-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+                  Perecible
+                </span>
+              )}
+
               <div className="mb-2 flex h-16 w-full items-center justify-center rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 text-2xl dark:from-slate-700 dark:to-slate-800">
                 📦
               </div>

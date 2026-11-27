@@ -3,6 +3,7 @@ import { BuscadorProducto } from '../components/pos/BuscadorProducto';
 import { CarritoVenta } from '../components/pos/CarritoVenta';
 import { ventaService } from '../services/ventaService';
 import { useAuth } from '../hooks/useAuth';
+import { extraerMensajeError } from '../utils/extraerMensajeError';
 import type { TicketVentaData } from '../utils/generarTicketVenta';
 import type { Producto } from '../types/producto.types';
 import type { CarritoItem, CreateVentaDto } from '../types/venta.types';
@@ -12,19 +13,22 @@ export function VentasPage() {
   const [carrito, setCarrito] = useState<CarritoItem[]>([]);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [ventaExitosa, setVentaExitosa] = useState<TicketVentaData | null>(null);
 
   const handleAgregarAlCarrito = (producto: Producto) => {
     setError(null);
+    const stockVendible = producto.stock_vigente ?? producto.stock_actual;
+    if (stockVendible <= 0) return;
 
     setCarrito((prev) => {
       const existente = prev.find((item) => item.id_producto === producto.id_producto);
 
       if (existente) {
-        if (existente.cantidad >= producto.stock_actual) return prev;
+        if (existente.cantidad >= stockVendible) return prev;
         return prev.map((item) =>
           item.id_producto === producto.id_producto
-            ? { ...item, cantidad: item.cantidad + 1 }
+            ? { ...item, cantidad: item.cantidad + 1, stock_disponible: stockVendible }
             : item,
         );
       }
@@ -35,7 +39,7 @@ export function VentasPage() {
         codigo_barras: producto.codigo_barras,
         precio_unitario: producto.precio_venta,
         cantidad: 1,
-        stock_disponible: producto.stock_actual,
+        stock_disponible: stockVendible,
       };
       return [...prev, nuevoItem];
     });
@@ -66,13 +70,12 @@ export function VentasPage() {
   };
 
   const handleProcesarVenta = async () => {
-    if (carrito.length === 0 || !user || procesando) return; // corta doble clic
+    if (carrito.length === 0 || !user || procesando) return;
 
     setProcesando(true);
     setError(null);
 
     const dto: CreateVentaDto = {
-      id_usuario_cajero: user.id_usuario,
       tipo_comprobante: 'Nota',
       detalles: carrito.map((item) => ({
         id_producto: item.id_producto,
@@ -81,8 +84,6 @@ export function VentasPage() {
       })),
     };
 
-    // Snapshot de los ítems ANTES de limpiar el carrito: el ticket necesita
-    // los nombres/cantidades tal como se vendieron, no el estado ya vacío.
     const itemsParaTicket = carrito.map((item) => ({
       nombre: item.nombre,
       cantidad: item.cantidad,
@@ -101,10 +102,10 @@ export function VentasPage() {
         total: venta.total,
       });
 
-      // Limpia el carrito y el estado visual de inmediato, listo para el siguiente cliente
       setCarrito([]);
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? 'No se pudo procesar la venta');
+      setRefreshKey((k) => k + 1);
+    } catch (err: unknown) {
+      setError(extraerMensajeError(err, 'No se pudo procesar la venta'));
     } finally {
       setProcesando(false);
     }
@@ -120,7 +121,7 @@ export function VentasPage() {
 
       <div className="grid flex-1 grid-cols-1 gap-6 overflow-hidden md:grid-cols-2">
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors duration-300 dark:border-slate-700 dark:bg-slate-800">
-          <BuscadorProducto onAgregar={handleAgregarAlCarrito} />
+          <BuscadorProducto onAgregar={handleAgregarAlCarrito} refreshKey={refreshKey} />
         </div>
 
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors duration-300 dark:border-slate-700 dark:bg-slate-800">

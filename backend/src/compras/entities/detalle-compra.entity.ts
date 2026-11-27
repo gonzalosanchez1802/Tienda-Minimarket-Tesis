@@ -45,6 +45,9 @@ export class DetalleCompra {
   })
   precio_unitario!: number;
 
+  @Column({ name: 'fecha_caducidad', type: 'date', nullable: true })
+  fecha_caducidad!: string | null;
+
   @Column({
     name: 'subtotal',
     type: 'decimal',

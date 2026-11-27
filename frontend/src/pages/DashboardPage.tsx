@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Bar,
   BarChart,
@@ -16,11 +17,13 @@ import { productoService } from '../services/productoService';
 import { ventaService } from '../services/ventaService';
 import { compraService } from '../services/compraService';
 import { usuarioService } from '../services/usuarioService';
+import { reportesService } from '../services/reportesService';
 import { useTheme } from '../hooks/useTheme';
 import type { Producto } from '../types/producto.types';
 import type { Venta } from '../types/venta.types';
 import type { Compra } from '../types/compra.types';
 import type { Usuario } from '../types/usuario.types';
+import type { ReporteIndicadores } from '../types/reportes.types';
 
 function esMismoDia(fechaIso: string, referencia: Date): boolean {
   const f = new Date(fechaIso);
@@ -112,22 +115,26 @@ export function DashboardPage() {
   const [ventas, setVentas] = useState<Venta[]>([]);
   const [compras, setCompras] = useState<Compra[]>([]);
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [indicadores, setIndicadores] = useState<ReporteIndicadores | null>(null);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
     (async () => {
       setCargando(true);
       try {
-        const [productosData, ventasData, comprasData, usuariosData] = await Promise.all([
-          productoService.getAll({ estado: 'todos' }),
-          ventaService.getAll(),
-          compraService.getAll(),
-          usuarioService.getAll(),
-        ]);
+        const [productosData, ventasData, comprasData, usuariosData, indicadoresData] =
+          await Promise.all([
+            productoService.getAll({ estado: 'todos' }),
+            ventaService.getAll(),
+            compraService.getAll(),
+            usuarioService.getAll(),
+            reportesService.getIndicadores().catch(() => null),
+          ]);
         setProductos(productosData);
         setVentas(ventasData);
         setCompras(comprasData);
         setUsuarios(usuariosData);
+        setIndicadores(indicadoresData);
       } finally {
         setCargando(false);
       }
@@ -162,9 +169,9 @@ export function DashboardPage() {
   );
   const totalComprasDelMes = comprasDelMes.reduce((acc, c) => acc + c.total, 0);
 
-  // Valorización a precio de costo: cuánto dinero tienes "parado" en estantes
+  // Valorización a costo congelado del estudio (o precio de compra si no tiene)
   const valorizacionInventario = productosActivos.reduce(
-    (acc, p) => acc + p.stock_actual * p.precio_compra,
+    (acc, p) => acc + p.stock_actual * (p.costo_estudio ?? p.precio_compra),
     0,
   );
 
@@ -263,9 +270,68 @@ export function DashboardPage() {
         <KpiCard
           etiqueta="Valorización de inventario"
           valor={cargando ? '—' : `S/ ${valorizacionInventario.toFixed(2)}`}
-          detalle="Stock actual a precio de costo"
+          detalle="Stock actual a costo estudio / compra"
           acento="violet"
         />
+      </div>
+
+      {/* Indicadores de Control (IRA, IPP y Alertas de Vencimiento) */}
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Link
+          to="/conteos"
+          className="block rounded-2xl border border-blue-200 bg-blue-50/60 p-5 transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-blue-500/30 dark:bg-blue-500/10"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-400">
+            IRA — Exactitud de Registro
+          </p>
+          <p className="mt-1 text-3xl font-bold text-blue-900 dark:text-blue-200">
+            {cargando
+              ? '—'
+              : indicadores?.ira.ultimo_ira_porcentaje !== null &&
+                  indicadores?.ira.ultimo_ira_porcentaje !== undefined
+                ? `${indicadores.ira.ultimo_ira_porcentaje.toFixed(2)}%`
+                : 'Sin cierre'}
+          </p>
+          <p className="mt-1 text-xs text-blue-700/80 dark:text-blue-300/80">
+            {indicadores?.ira.ultimo_conteo
+              ? `${indicadores.ira.ultimo_conteo.exactos}/${indicadores.ira.ultimo_conteo.items} ítems exactos (Conteo #${indicadores.ira.ultimo_conteo.id_conteo})`
+              : 'Ir a Conteo Físico para auditar'}
+          </p>
+        </Link>
+
+        <Link
+          to="/reportes"
+          className="block rounded-2xl border border-rose-200 bg-rose-50/60 p-5 transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-rose-500/30 dark:bg-rose-500/10"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wide text-rose-700 dark:text-rose-400">
+            IPP — Pérdidas por Caducidad
+          </p>
+          <p className="mt-1 text-3xl font-bold text-rose-900 dark:text-rose-200">
+            {cargando ? '—' : `${(indicadores?.ipp.ipp_porcentaje ?? 0).toFixed(2)}%`}
+          </p>
+          <p className="mt-1 text-xs text-rose-700/80 dark:text-rose-300/80">
+            S/ {(indicadores?.ipp.costo_perdidas_caducidad ?? 0).toFixed(2)} perdidos (
+            {indicadores?.ipp.unidades_caducadas ?? 0} u.)
+          </p>
+        </Link>
+
+        <Link
+          to="/vencimientos"
+          className="block rounded-2xl border border-amber-200 bg-amber-50/60 p-5 transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-amber-500/30 dark:bg-amber-500/10"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+            Alertas de Caducidad
+          </p>
+          <p className="mt-1 text-3xl font-bold text-amber-900 dark:text-amber-200">
+            {cargando
+              ? '—'
+              : `${(indicadores?.alertas.vencidos.lotes ?? 0) + (indicadores?.alertas.por_vencer.lotes ?? 0)} lote(s)`}
+          </p>
+          <p className="mt-1 text-xs text-amber-700/80 dark:text-amber-300/80">
+            {indicadores?.alertas.vencidos.lotes ?? 0} vencido(s) ·{' '}
+            {indicadores?.alertas.por_vencer.lotes ?? 0} por vencer
+          </p>
+        </Link>
       </div>
 
       {/* Gráfico 1: Ingresos vs. Egresos */}

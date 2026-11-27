@@ -5,13 +5,19 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { ComprasService } from './compras.service';
 import { CreateCompraDto } from './dto/create-compra.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+
+interface RequestConUsuario extends Request {
+  user: { id_usuario: number; rol: string };
+}
 
 // Compras es exclusivo del dueño: todo el controller requiere Administrador
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -31,7 +37,8 @@ export class ComprasController {
   }
 
   @Post()
-  create(@Body() dto: CreateCompraDto) {
-    return this.comprasService.create(dto);
+  create(@Req() req: RequestConUsuario, @Body() dto: CreateCompraDto) {
+    const idUsuario = req.user?.id_usuario ?? dto.id_usuario;
+    return this.comprasService.create(dto, idUsuario);
   }
 }

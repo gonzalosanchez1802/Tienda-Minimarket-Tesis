@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   ParseIntPipe,
@@ -33,16 +34,33 @@ export class VentasController {
     if (req.user.rol === 'Cajero') {
       return this.ventasService.findAll(req.user.id_usuario);
     }
-    return this.ventasService.findAll(idUsuarioCajero ? Number(idUsuarioCajero) : undefined);
+    const parsedId = idUsuarioCajero ? parseInt(idUsuarioCajero, 10) : undefined;
+    return this.ventasService.findAll(
+      parsedId !== undefined && !isNaN(parsedId) ? parsedId : undefined,
+    );
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.ventasService.findOne(id);
+  async findOne(@Req() req: RequestConUsuario, @Param('id', ParseIntPipe) id: number) {
+    const venta = await this.ventasService.findOne(id);
+
+    // Un Cajero solo puede consultar sus propias ventas (evita IDOR)
+    if (req.user.rol === 'Cajero' && venta.id_usuario_cajero !== req.user.id_usuario) {
+      throw new ForbiddenException('No tiene permiso para consultar ventas de otro cajero');
+    }
+
+    return venta;
   }
 
   @Post()
-  create(@Body() dto: CreateVentaDto) {
-    return this.ventasService.create(dto);
+  create(@Req() req: RequestConUsuario, @Body() dto: CreateVentaDto) {
+    // Si es Cajero, forzar que id_usuario_cajero sea req.user.id_usuario (evita suplantación).
+    // Si es Administrador, usa dto.id_usuario_cajero si fue indicado, o req.user.id_usuario por defecto.
+    const idUsuarioCajero =
+      req.user.rol === 'Cajero' || !dto.id_usuario_cajero
+        ? req.user.id_usuario
+        : dto.id_usuario_cajero;
+
+    return this.ventasService.create(dto, idUsuarioCajero);
   }
 }

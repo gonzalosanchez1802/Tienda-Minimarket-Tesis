@@ -6,7 +6,7 @@ export interface CreateDetalleVentaDto {
 
 export interface CreateVentaDto {
   id_cliente?: number;
-  id_usuario_cajero: number;
+  id_usuario_cajero?: number;
   tipo_comprobante?: 'Boleta' | 'Nota';
   detalles: CreateDetalleVentaDto[];
 }

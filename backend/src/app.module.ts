@@ -9,6 +9,12 @@ import { VentasModule } from './ventas/ventas.module';
 import { AuthModule } from './auth/auth.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 import { ProveedoresModule } from './proveedores/proveedores.module';
+import { LotesModule } from './lotes/lotes.module';
+import { CategoriasModule } from './categorias/categorias.module';
+import { MermasModule } from './mermas/mermas.module';
+import { ConteosModule } from './conteos/conteos.module';
+import { KardexModule } from './kardex/kardex.module';
+import { ReportesModule } from './reportes/reportes.module';
 
 @Module({
   imports: [
@@ -42,6 +48,8 @@ import { ProveedoresModule } from './proveedores/proveedores.module';
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_DATABASE'),
+        // Hora local de Perú (UTC-5), consistente con fn_hoy_lima() en MySQL
+        timezone: '-05:00',
 
         // Autoregistra las entidades declaradas en cada módulo con TypeOrmModule.forFeature()
         autoLoadEntities: true,
@@ -62,8 +70,12 @@ import { ProveedoresModule } from './proveedores/proveedores.module';
     AuthModule,
     UsuariosModule,
     ProveedoresModule,
-    // A medida que construyamos más módulos, se importan aquí:
-    // InventarioModule, ProveedoresModule, etc.
+    LotesModule,
+    CategoriasModule,
+    MermasModule,
+    ConteosModule,
+    KardexModule,
+    ReportesModule,
   ],
 })
 export class AppModule {}

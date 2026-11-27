@@ -4,6 +4,7 @@ import { DataSource, Repository } from 'typeorm';
 import { Venta } from './entities/venta.entity';
 import { DetalleVenta } from './entities/detalle-venta.entity';
 import { CreateVentaDto } from './dto/create-venta.dto';
+import { lanzarBadRequestSiErrorReglaMysql } from '../common/utils/mysql-error.util';
 
 @Injectable()
 export class VentasService {
@@ -13,16 +14,21 @@ export class VentasService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async create(dto: CreateVentaDto): Promise<Venta> {
+  async create(dto: CreateVentaDto, idUsuarioCajero?: number): Promise<Venta> {
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
     try {
+      const cajeroFinal = idUsuarioCajero ?? dto.id_usuario_cajero;
+      if (!cajeroFinal) {
+        throw new BadRequestException('El usuario cajero es requerido para registrar la venta');
+      }
+
       // 1. Cabecera con total en 0 (se recalcula tras insertar el detalle)
       const venta = queryRunner.manager.create(Venta, {
         id_cliente: dto.id_cliente ?? 1,
-        id_usuario_cajero: dto.id_usuario_cajero,
+        id_usuario_cajero: cajeroFinal,
         tipo_comprobante: dto.tipo_comprobante ?? 'Nota',
         total: 0,
       });
@@ -52,16 +58,9 @@ export class VentasService {
       await queryRunner.commitTransaction();
 
       return this.findOne(ventaGuardada.id_venta);
-    } catch (error: any) {
+    } catch (error) {
       await queryRunner.rollbackTransaction();
-
-      // Error lanzado por el trigger MySQL vía SIGNAL SQLSTATE '45000'
-      if (error?.sqlState === '45000' || error?.errno === 1644) {
-        throw new BadRequestException(
-          error?.sqlMessage ?? 'Stock insuficiente para completar la venta',
-        );
-      }
-
+      lanzarBadRequestSiErrorReglaMysql(error, 'Stock insuficiente para completar la venta');
       throw error;
     } finally {
       await queryRunner.release();

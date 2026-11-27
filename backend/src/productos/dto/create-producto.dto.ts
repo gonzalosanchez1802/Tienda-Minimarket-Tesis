@@ -36,6 +36,11 @@ export class CreateProductoDto {
   @Min(0)
   precio_compra!: number;
 
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  costo_estudio?: number | null;
+
   @IsNumber()
   @Min(0)
   precio_venta!: number;
@@ -43,4 +48,8 @@ export class CreateProductoDto {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  es_perecible?: boolean;
 }

@@ -11,11 +11,16 @@ interface ItemMenu {
 const MENU_ADMINISTRADOR: ItemMenu[] = [
   { ruta: '/dashboard', etiqueta: 'Dashboard', icono: '📊' },
   { ruta: '/productos', etiqueta: 'Inventario', icono: '📦' },
+  { ruta: '/vencimientos', etiqueta: 'Vencimientos y Mermas', icono: '⏳' },
+  { ruta: '/conteos', etiqueta: 'Conteo Físico (IRA)', icono: '📋' },
+  { ruta: '/kardex', etiqueta: 'Kardex', icono: '📑' },
+  { ruta: '/reportes', etiqueta: 'Reportes', icono: '📈' },
   { ruta: '/compras', etiqueta: 'Ingreso de Mercadería', icono: '🚚' },
   { ruta: '/proveedores', etiqueta: 'Proveedores', icono: '🏭' },
   { ruta: '/ventas', etiqueta: 'Punto de Venta', icono: '🛒' },
   { ruta: '/historial-ventas', etiqueta: 'Historial de Ventas', icono: '🧾' },
   { ruta: '/usuarios', etiqueta: 'Usuarios', icono: '👤' },
+  { ruta: '/ajustes', etiqueta: 'Ajustes', icono: '⚙️' },
 ];
 
 const MENU_CAJERO: ItemMenu[] = [
@@ -40,7 +45,7 @@ export function AdminLayout() {
           <h1 className="text-base font-bold text-slate-800 dark:text-white">Bodega ERP</h1>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-4">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {itemsVisibles.map((item) => (
             <NavLink
               key={item.ruta}

@@ -4,14 +4,14 @@ import type { Producto } from '../../types/producto.types';
 
 interface BuscadorProductoProps {
   onAgregar: (producto: Producto) => void;
+  refreshKey?: number;
 }
 
-export function BuscadorProducto({ onAgregar }: BuscadorProductoProps) {
+export function BuscadorProducto({ onAgregar, refreshKey = 0 }: BuscadorProductoProps) {
   const [termino, setTermino] = useState('');
   const [catalogo, setCatalogo] = useState<Producto[]>([]);
   const [cargando, setCargando] = useState(true);
 
-  // Carga el catálogo completo de activos una sola vez al montar
   useEffect(() => {
     (async () => {
       setCargando(true);
@@ -22,9 +22,8 @@ export function BuscadorProducto({ onAgregar }: BuscadorProductoProps) {
         setCargando(false);
       }
     })();
-  }, []);
+  }, [refreshKey]);
 
-  // Filtro en tiempo real, en memoria, sin golpear la API en cada tecla
   const resultados = useMemo(() => {
     if (!termino.trim()) return catalogo;
     const q = termino.trim().toLowerCase();
@@ -63,8 +62,11 @@ export function BuscadorProducto({ onAgregar }: BuscadorProductoProps) {
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {resultados.map((producto) => {
-            const sinStock = producto.stock_actual <= 0;
-            const stockBajo = !sinStock && producto.stock_actual <= producto.stock_minimo;
+            const stockVendible = producto.stock_vigente ?? producto.stock_actual;
+            const sinStock = stockVendible <= 0;
+            const soloVencido =
+              producto.es_perecible && producto.stock_actual > 0 && stockVendible <= 0;
+            const stockBajo = !sinStock && stockVendible <= producto.stock_minimo;
 
             return (
               <button
@@ -77,10 +79,16 @@ export function BuscadorProducto({ onAgregar }: BuscadorProductoProps) {
                     : 'border-slate-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg dark:border-slate-700 dark:hover:border-blue-500/50'
                 }`}
               >
-                {stockBajo && (
-                  <span className="absolute right-2 top-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
-                    Stock bajo
+                {soloVencido ? (
+                  <span className="absolute right-2 top-2 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-400">
+                    Lote vencido
                   </span>
+                ) : (
+                  stockBajo && (
+                    <span className="absolute right-2 top-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+                      Stock bajo
+                    </span>
+                  )
                 )}
 
                 <div className="mb-2 flex h-16 w-full items-center justify-center rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 text-2xl dark:from-slate-700 dark:to-slate-800">
@@ -98,7 +106,9 @@ export function BuscadorProducto({ onAgregar }: BuscadorProductoProps) {
                   <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
                     S/ {producto.precio_venta.toFixed(2)}
                   </span>
-                  <span className="text-xs text-slate-400">Stock: {producto.stock_actual}</span>
+                  <span className="text-xs text-slate-400">
+                    {producto.es_perecible ? 'Vigente' : 'Stock'}: {stockVendible}
+                  </span>
                 </div>
 
                 <div
@@ -108,7 +118,7 @@ export function BuscadorProducto({ onAgregar }: BuscadorProductoProps) {
                       : 'bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white dark:bg-blue-500/10 dark:text-blue-400'
                   }`}
                 >
-                  {sinStock ? 'Sin stock' : '+ Agregar'}
+                  {soloVencido ? 'Lote vencido' : sinStock ? 'Sin stock' : '+ Agregar'}
                 </div>
               </button>
             );

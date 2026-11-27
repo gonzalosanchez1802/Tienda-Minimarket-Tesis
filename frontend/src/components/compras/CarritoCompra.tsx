@@ -7,6 +7,7 @@ interface CarritoCompraProps {
   error: string | null;
   onCambiarCantidad: (id_producto: number, cantidad: number) => void;
   onCambiarPrecio: (id_producto: number, precio: number) => void;
+  onCambiarFechaCaducidad: (id_producto: number, fecha: string) => void;
   onEliminar: (id_producto: number) => void;
   onRegistrar: () => void;
 }
@@ -18,11 +19,13 @@ export function CarritoCompra({
   error,
   onCambiarCantidad,
   onCambiarPrecio,
+  onCambiarFechaCaducidad,
   onEliminar,
   onRegistrar,
 }: CarritoCompraProps) {
   const total = items.reduce((acc, item) => acc + item.cantidad * item.precio_unitario, 0);
   const carritoVacio = items.length === 0;
+  const faltaFechaCaducidad = items.some((item) => item.es_perecible && !item.fecha_caducidad);
 
   return (
     <div className="flex h-full flex-col">
@@ -39,7 +42,14 @@ export function CarritoCompra({
           {items.map((item) => (
             <li key={item.id_producto} className="px-4 py-3">
               <div className="mb-2 flex items-start justify-between gap-2">
-                <p className="text-sm font-medium text-slate-800 dark:text-white">{item.nombre}</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium text-slate-800 dark:text-white">{item.nombre}</p>
+                  {item.es_perecible && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+                      Perecible
+                    </span>
+                  )}
+                </div>
                 <button
                   onClick={() => onEliminar(item.id_producto)}
                   className="shrink-0 text-xs text-red-500 hover:text-red-700 hover:underline"
@@ -48,7 +58,7 @@ export function CarritoCompra({
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <label className="mb-1 block text-[11px] font-medium text-slate-400">Cantidad</label>
                   <input
@@ -75,6 +85,27 @@ export function CarritoCompra({
                   />
                 </div>
 
+                {item.es_perecible && (
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                      Caducidad *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={item.fecha_caducidad}
+                      onChange={(e) =>
+                        onCambiarFechaCaducidad(item.id_producto, e.target.value)
+                      }
+                      className={`rounded-lg border px-2 py-1 text-sm dark:bg-slate-900 dark:text-white ${
+                        item.fecha_caducidad
+                          ? 'border-slate-300 dark:border-slate-700'
+                          : 'border-amber-400 dark:border-amber-500'
+                      }`}
+                    />
+                  </div>
+                )}
+
                 <p className="ml-auto text-sm font-semibold text-slate-800 dark:text-white">
                   S/ {(item.cantidad * item.precio_unitario).toFixed(2)}
                 </p>
@@ -96,6 +127,12 @@ export function CarritoCompra({
           </p>
         )}
 
+        {faltaFechaCaducidad && !carritoVacio && (
+          <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+            Indica la fecha de caducidad para todos los productos perecibles
+          </p>
+        )}
+
         {error && (
           <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-400">
             {error}
@@ -104,7 +141,7 @@ export function CarritoCompra({
 
         <button
           onClick={onRegistrar}
-          disabled={carritoVacio || !proveedorSeleccionado || procesando}
+          disabled={carritoVacio || !proveedorSeleccionado || faltaFechaCaducidad || procesando}
           className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition-all duration-200 hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none dark:disabled:bg-slate-700"
         >
           {procesando ? 'Registrando...' : 'Registrar ingreso'}

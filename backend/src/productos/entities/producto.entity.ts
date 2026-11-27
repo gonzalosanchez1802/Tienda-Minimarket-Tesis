@@ -3,7 +3,10 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
+import { Categoria } from '../../categorias/entities/categoria.entity';
 
 @Entity('productos')
 export class Producto {
@@ -18,6 +21,10 @@ export class Producto {
 
   @Column({ name: 'id_categoria', type: 'int', nullable: true })
   id_categoria!: number | null;
+
+  @ManyToOne(() => Categoria)
+  @JoinColumn({ name: 'id_categoria' })
+  categoria?: Categoria;
 
   @Column({
     name: 'stock_actual',
@@ -50,6 +57,32 @@ export class Producto {
   precio_compra!: number;
 
   @Column({
+    name: 'costo_unitario',
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    nullable: true,
+    transformer: {
+      to: (v: number | null | undefined) => v,
+      from: (v: string | null) => (v === null || v === undefined ? null : Number(v)),
+    },
+  })
+  costo_unitario!: number | null;
+
+  @Column({
+    name: 'costo_estudio',
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    nullable: true,
+    transformer: {
+      to: (v: number | null | undefined) => v,
+      from: (v: string | null) => (v === null || v === undefined ? null : Number(v)),
+    },
+  })
+  costo_estudio!: number | null;
+
+  @Column({
     name: 'precio_venta',
     type: 'decimal',
     precision: 12,
@@ -61,6 +94,17 @@ export class Producto {
 
   @Column({ name: 'activo', type: 'tinyint', default: 1 })
   activo!: boolean;
+
+  @Column({
+    name: 'es_perecible',
+    type: 'tinyint',
+    default: 0,
+    transformer: {
+      to: (v: boolean | undefined) => (v === undefined ? undefined : v ? 1 : 0),
+      from: (v: number | boolean) => Boolean(v),
+    },
+  })
+  es_perecible!: boolean;
 
   @CreateDateColumn({ name: 'creado_en' })
   creado_en!: Date;

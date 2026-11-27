@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Compra } from './entities/compra.entity';
 import { DetalleCompra } from './entities/detalle-compra.entity';
 import { CreateCompraDto } from './dto/create-compra.dto';
+import { lanzarBadRequestSiErrorReglaMysql } from '../common/utils/mysql-error.util';
 
 @Injectable()
 export class ComprasService {
@@ -13,29 +14,35 @@ export class ComprasService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async create(dto: CreateCompraDto): Promise<Compra> {
+  async create(dto: CreateCompraDto, idUsuario?: number): Promise<Compra> {
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
     try {
+      const usuarioFinal = idUsuario ?? dto.id_usuario;
+      if (!usuarioFinal) {
+        throw new BadRequestException('El usuario es requerido para registrar la compra');
+      }
+
       // 1. Cabecera con total en 0 (se recalcula tras insertar el detalle)
       const compra = queryRunner.manager.create(Compra, {
         id_proveedor: dto.id_proveedor,
-        id_usuario: dto.id_usuario,
+        id_usuario: usuarioFinal,
         total: 0,
       });
       const compraGuardada = await queryRunner.manager.save(Compra, compra);
 
       // 2. Detalle — cada INSERT dispara trg_after_insert_detalle_compra
-      //    (suma stock_actual + inserta en movimientos_inventario) dentro
-      //    de la misma transacción.
+      //    (suma stock_actual, crea lote si es perecible + inserta en movimientos_inventario)
+      //    dentro de la misma transacción.
       for (const item of dto.detalles) {
         const detalle = queryRunner.manager.create(DetalleCompra, {
           id_compra: compraGuardada.id_compra,
           id_producto: item.id_producto,
           cantidad: item.cantidad,
           precio_unitario: item.precio_unitario,
+          fecha_caducidad: item.fecha_caducidad ? item.fecha_caducidad.slice(0, 10) : null,
         });
         await queryRunner.manager.save(DetalleCompra, detalle);
       }
@@ -54,6 +61,7 @@ export class ComprasService {
       return this.findOne(compraGuardada.id_compra);
     } catch (error) {
       await queryRunner.rollbackTransaction();
+      lanzarBadRequestSiErrorReglaMysql(error, 'Error al registrar el detalle de compra');
       throw error;
     } finally {
       await queryRunner.release();

@@ -14,8 +14,9 @@ export class CreateVentaDto {
   @IsInt()
   id_cliente?: number; // si se omite, el service usa 1 ("Público en General")
 
+  @IsOptional()
   @IsInt()
-  id_usuario_cajero!: number;
+  id_usuario_cajero?: number;
 
   @IsOptional()
   @IsIn(['Boleta', 'Nota'])

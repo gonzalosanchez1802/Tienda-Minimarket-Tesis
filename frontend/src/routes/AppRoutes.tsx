@@ -7,6 +7,11 @@ import { ComprasPage } from '../pages/ComprasPage';
 import { VentasPage } from '../pages/VentasPage';
 import { VentasHistorialPage } from '../pages/VentasHistorialPage';
 import { UsuariosPage } from '../pages/UsuariosPage';
+import { VencimientosPage } from '../pages/VencimientosPage';
+import { ConteosPage } from '../pages/ConteosPage';
+import { KardexPage } from '../pages/KardexPage';
+import { ReportesPage } from '../pages/ReportesPage';
+import { AjustesPage } from '../pages/AjustesPage';
 import { AdminLayout } from '../components/layout/AdminLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 
@@ -64,6 +69,39 @@ export function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/vencimientos"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <VencimientosPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/conteos"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <ConteosPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/kardex"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <KardexPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/reportes"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <ReportesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/ajustes" element={<AjustesPage />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/ventas" replace />} />

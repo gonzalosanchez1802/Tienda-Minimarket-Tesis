@@ -1,13 +1,14 @@
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsInt, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsInt, IsOptional, ValidateNested } from 'class-validator';
 import { CreateDetalleCompraDto } from './create-detalle-compra.dto';
 
 export class CreateCompraDto {
   @IsInt()
   id_proveedor!: number;
 
+  @IsOptional()
   @IsInt()
-  id_usuario!: number;
+  id_usuario?: number;
 
   @IsArray()
   @ArrayMinSize(1)
