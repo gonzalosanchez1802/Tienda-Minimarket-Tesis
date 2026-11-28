@@ -46,7 +46,59 @@ Asegúrate de contar con las siguientes herramientas instaladas en tu entorno:
 
 ---
 
-## 🚀 Guía de Instalación y Puesta en Marcha
+## 🐳 Despliegue Rápido con Docker Compose (Recomendado)
+
+El proyecto cuenta con orquestación completa en contenedores Docker, configurando automáticamente MySQL 8.0 (con su esquema, vistas, triggers y usuarios semilla), la API de NestJS y el cliente React en Nginx:
+
+### 1. Entorno de Producción / Staging (Un solo comando)
+
+```bash
+# 1. (Opcional) Copiar y personalizar variables de entorno
+Copy-Item .env.docker.example .env    # PowerShell
+# cp .env.docker.example .env         # Linux / macOS
+
+# 2. Levantar los contenedores compilados
+docker-compose up -d --build
+```
+
+* **Frontend:** [http://localhost:8080](http://localhost:8080)
+* **Backend Healthcheck:** [http://localhost:3000/api/health](http://localhost:3000/api/health)
+
+---
+
+### 2. Entorno de Desarrollo Local (Con Hot-Reload)
+
+Permite trabajar en el código de backend y frontend con recarga en vivo inmediata:
+
+```bash
+docker-compose -f docker-compose.dev.yml up
+```
+
+* **Frontend (Vite Dev Server):** [http://localhost:5173](http://localhost:5173)
+* **Backend (NestJS Watch Mode):** [http://localhost:3000](http://localhost:3000)
+
+---
+
+### Comandos de Utilidad de Docker
+
+```bash
+# Ver estado y salud de los contenedores
+docker-compose ps
+
+# Ver registros (logs) en tiempo real
+docker-compose logs -f
+
+# Detener los contenedores sin borrar la base de datos
+docker-compose down
+
+# Reinicio en limpio (elimina volúmenes y re-ejecuta seeds)
+docker-compose down -v
+docker-compose up -d --build
+```
+
+---
+
+## 🚀 Guía de Instalación y Puesta en Marcha (Modo Tradicional sin Docker)
 
 ### 1. Clonar o Descargar el Proyecto
 

@@ -1,0 +1,150 @@
+# =====================================================================
+# DOCKER COMPOSE — PRODUCCIÓN / STAGING
+# Sistema Web de Gestión de Inventarios — Minimarket Mafer
+# =====================================================================
+
+services:
+  # -------------------------------------------------------------------
+  # 1. Base de Datos MySQL 8.0
+  # -------------------------------------------------------------------
+  database:
+    image: mysql:8.0
+    container_name: minimarket_db
+    restart: unless-stopped
+    command:
+      - --default-time-zone=-05:00
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_password_seguro_2026}
+      MYSQL_DATABASE: ${DB_DATABASE:-tienda_minimarket}
+      MYSQL_USER: ${DB_USERNAME:-minimarket_admin}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-minimarket_password_2026}
+      MYSQL_ROOT_HOST: "%"
+      TZ: ${TZ:-America/Lima}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Inicialización ordenada y automática al crear el volumen por primera vez:
+      - ./database/tienda_minimarket.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/migrations/001_estudio.sql:/docker-entrypoint-initdb.d/02_migracion_001.sql:ro
+      - ./database/migrations/002_fix_rf06_collation_v_lotes_estado.sql:/docker-entrypoint-initdb.d/03_migracion_002.sql:ro
+      - ./database/migrations/003_add_costo_unitario_productos.sql:/docker-entrypoint-initdb.d/04_migracion_003.sql:ro
+      - ./database/seeds/001_seed_inicial.sql:/docker-entrypoint-initdb.d/05_seeds.sql:ro
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - minimarket_network
+
+  # -------------------------------------------------------------------
+  # 2. Sembrador de Base de Datos (Ejecuta SQL con usuarios garantizados)
+  # -------------------------------------------------------------------
+  db_seed:
+    image: mysql:8.0
+    container_name: minimarket_db_seed
+    restart: "no"
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - ./database:/database:ro
+    environment:
+      MYSQL_PWD: ${DB_ROOT_PASSWORD:-root_password_seguro_2026}
+    command:
+      - /bin/sh
+      - -c
+      - |
+        echo "Conectando a MySQL..."
+        until mysql -h database -u root tienda_minimarket -e "SELECT 1;" >/dev/null 2>&1; do
+          sleep 2
+        done
+
+        echo "1. Asegurando columna costo_unitario en tabla productos..."
+        mysql -h database -u root tienda_minimarket -e "ALTER TABLE productos ADD COLUMN costo_unitario DECIMAL(12,2) NULL AFTER precio_compra;" 2>/dev/null || true
+        mysql -h database -u root tienda_minimarket -e "UPDATE productos SET costo_unitario = COALESCE(costo_estudio, precio_compra) WHERE costo_unitario IS NULL;" 2>/dev/null || true
+
+        echo "2. Insertando roles, clientes, proveedor y usuarios (admin y cajero)..."
+        mysql -h database -u root tienda_minimarket < /database/seeds/001_seed_inicial.sql
+
+        echo "3. Verificando usuarios registrados en la base de datos:"
+        mysql -h database -u root tienda_minimarket -e "SELECT id_usuario, usuario, nombre_completo, activo FROM usuarios;"
+
+        echo "Semillas y usuarios aplicados correctamente."
+    networks:
+      - minimarket_network
+
+  # -------------------------------------------------------------------
+  # 3. Backend API (NestJS + TypeORM)
+  # -------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: minimarket_backend
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+      db_seed:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-minimarket_admin}
+      DB_PASSWORD: ${DB_PASSWORD:-minimarket_password_2026}
+      DB_DATABASE: ${DB_DATABASE:-tienda_minimarket}
+      JWT_SECRET: ${JWT_SECRET:-minimarket_jwt_secreto_super_seguro_produccion_2026}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      TZ: ${TZ:-America/Lima}
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    networks:
+      - minimarket_network
+
+  # -------------------------------------------------------------------
+  # 3. Frontend Web (React 19 + Nginx Proxy)
+  # -------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # VITE_API_URL vacía hace que axios consuma las rutas relativas /api/...
+        # Nginx se encarga de redirigirlas internamente a http://backend:3000/api/
+        VITE_API_URL: ""
+    container_name: minimarket_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    networks:
+      - minimarket_network
+
+# ---------------------------------------------------------------------
+# Volúmenes Persistentes
+# ---------------------------------------------------------------------
+volumes:
+  mysql_data:
+    driver: local
+
+# ---------------------------------------------------------------------
+# Red Aislada de la Aplicación
+# ---------------------------------------------------------------------
+networks:
+  minimarket_network:
+    driver: bridge

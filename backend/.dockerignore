@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.git
+.gitignore
+test
+coverage
+*.md
+.prettierrc
+eslint.config.mjs

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, OnModuleInit, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Like, Repository } from 'typeorm';
 import { Producto } from './entities/producto.entity';
@@ -9,11 +9,27 @@ export type EstadoProducto = 'activos' | 'desactivados' | 'todos';
 export type ProductoConStockVigente = Producto & { stock_vigente: number };
 
 @Injectable()
-export class ProductosService {
+export class ProductosService implements OnModuleInit {
+  private readonly logger = new Logger(ProductosService.name);
+
   constructor(
     @InjectRepository(Producto)
     private readonly productoRepository: Repository<Producto>,
   ) {}
+
+  async onModuleInit() {
+    try {
+      await this.productoRepository.manager.query(`
+        ALTER TABLE productos ADD COLUMN costo_unitario DECIMAL(12,2) NULL AFTER precio_compra
+      `);
+      await this.productoRepository.manager.query(`
+        UPDATE productos SET costo_unitario = COALESCE(costo_estudio, precio_compra) WHERE costo_unitario IS NULL
+      `);
+      this.logger.log('Columna costo_unitario verificada/agregada en la tabla productos.');
+    } catch {
+      // Ignorar si la columna ya existe en la base de datos (error ER_DUP_FIELDNAME)
+    }
+  }
 
   private async buscarEntidad(id: number, conCategoria = false): Promise<Producto> {
     const producto = await this.productoRepository.findOne({

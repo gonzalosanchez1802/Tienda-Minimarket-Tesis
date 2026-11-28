@@ -20,9 +20,9 @@ INSERT INTO clientes (id_cliente, nombre, documento, tipo_documento, telefono) V
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre);
 
 -- 3. PROVEEDOR INICIAL DE EJEMPLO (Requerido para registrar compras)
-INSERT INTO proveedores (id_proveedor, razon_social, ruc, telefono, direccion, activo) VALUES
+INSERT INTO proveedores (id_proveedor, nombre, ruc_dni, telefono, direccion, activo) VALUES
 (1, 'Distribuidora Central S.A.', '20123456789', '987654321', 'Av. Principal 123', 1)
-ON DUPLICATE KEY UPDATE razon_social = VALUES(razon_social);
+ON DUPLICATE KEY UPDATE nombre = VALUES(nombre);
 
 -- 4. USUARIOS INICIALES DE PRUEBA
 -- admin   / admin123   (Rol 1: Administrador)
